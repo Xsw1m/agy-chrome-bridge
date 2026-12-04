@@ -1,0 +1,13 @@
+{
+  "name": "agy-chrome",
+  "displayName": "AGY Chrome Bridge",
+  "version": "1.2.0",
+  "description": "Control your signed-in local Google Chrome directly from Antigravity via Native Messaging, authenticated Unix Socket IPC, visual cursor HUD, per-session isolated Tab Groups, iframe/Shadow DOM snapshot, and full CDP.",
+  "repository": "https://github.com/Xsw1m/agy-chrome-bridge",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check my AGY Chrome Bridge status and list currently open Chrome tabs",
+    "Open a signed-in internal site in an isolated AGY session tab group and inspect its page",
+    "Upload a local image, adjust controls, and submit a form in my logged-in Chrome tab"
+  ]
+}

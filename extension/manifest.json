@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "AGY Chrome Bridge",
+  "version": "1.2.0",
+  "description": "Local Native Messaging + CDP bridge allowing Antigravity (AGY) to interact with your signed-in Chrome tabs with visual cursor HUD, per-session Tab Group isolation, iframe/Shadow DOM penetration, and full CDP.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwYINOdcC7hTHoJXYiRiNtzeTEaHjPOGfmwB8L6lJ20QtO/8Ho90b0U0aAwN7pMWcc4TnEyFp3JH0JzkwbRsrd3ETGF7uFgyqrLHO7axecHRq6b07u6tN5gQ6xHrFi5IpwHY7oNQltEzZZuQNWVPwPjoAelEpQj/w7+PvBGriMxDdtNr+xQsMHag8lGy4R9FRF8lPl6KNMTAC9JsSJSo4gwmHQkB/yY5FeLdY4yVXoQn0szr4eTQ5q4om2/lKIwwHzfzS+8q4dF46rTgsbZADXfXMYJj+kyrvKVG71iyd68tQRs/bi5ofcB8cFGi0KirrlhdInhQrDS0Pkrb2pdjCJwIDAQAB",
+  "permissions": [
+    "debugger",
+    "tabs",
+    "tabGroups",
+    "nativeMessaging",
+    "alarms",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["hud.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_title": "AGY Chrome Bridge",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

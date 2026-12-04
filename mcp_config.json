@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agy-chrome": {
+      "command": "/bin/sh",
+      "args": [
+        "server/mcp-server.sh"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Per-machine secrets & local runtime artifacts (NEVER commit)
+.bridge-token
+.extension-key.json
+*.log
+.DS_Store
+node_modules/

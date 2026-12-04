@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>AGY Chrome Bridge</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      width: 300px;
+      margin: 0;
+      padding: 14px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    h1 {
+      font-size: 15px;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ver {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #dc2626;
+      display: inline-block;
+    }
+    .dot.on {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .toggle-row input {
+      accent-color: #38bdf8;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .groups {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      word-break: break-all;
+    }
+    .warn {
+      color: #fde047;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+    .err {
+      color: #fca5a5;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #2563eb;
+    }
+    button.secondary {
+      background: #475569;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <h1>
+    <span class="title-left"><span id="dot" class="dot"></span>AGY Chrome Bridge</span>
+    <span id="ver" class="ver">v1.2.0</span>
+  </h1>
+  <div class="card">
+    <div>桥接状态：<strong id="status">检测中...</strong></div>
+    <div>已附加 CDP 标签页：<strong id="attached">0</strong></div>
+    <div>独立会话标签组：<strong id="groupCount">0</strong></div>
+    <div id="groups" class="groups"></div>
+    <div id="dialogs" class="warn"></div>
+    <div style="margin-top: 6px;">扩展 ID：</div>
+    <div id="extId" class="mono">-</div>
+    <div id="err" class="err"></div>
+  </div>
+  <label class="toggle-row">
+    <span>显示操作小鼠标与流光边框</span>
+    <input type="checkbox" id="hudToggle" checked />
+  </label>
+  <div class="actions">
+    <button id="reconnect">重新连接</button>
+    <button id="detach" class="secondary">断开调试</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
