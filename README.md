@@ -299,6 +299,10 @@ Under Antigravity's default **Request Review** or **Auto** permission presets, M
 agy-chrome_agy-chrome/*
 ```
 
+<p>
+  <img src="assets/mcp-allowlist-guide.png" alt="Antigravity MCP Tools allowlist guide: Settings -> General -> Tool Permissions -> MCP Tools -> Allow agy-chrome_agy-chrome/*" width="760" />
+</p>
+
 *(If editing raw policy rules rather than the **MCP Tools** sub-page, use the full resource syntax `mcp(agy-chrome_agy-chrome/*)`.)*
 
 > **Tip:** Antigravity evaluates rules in **Deny > Ask > Allow** order. If you still want confirmation prompts for sensitive operations (such as uploading local files, evaluating JS, or sending raw CDP commands), add these entries set to **Ask** in the same **MCP Tools** list:

@@ -299,6 +299,10 @@ agy-chrome-bridge/
 agy-chrome_agy-chrome/*
 ```
 
+<p>
+  <img src="assets/mcp-allowlist-guide.png" alt="Antigravity MCP 工具批量放行配图：设置 -> 常规 -> 工具权限 -> MCP 工具 -> 允许 agy-chrome_agy-chrome/*" width="760" />
+</p>
+
 *（注意：在「MCP 工具」专属页里不需要外层 `mcp(...)` 包裹；如果通过策略表达式配置，则写作 `mcp(agy-chrome_agy-chrome/*)`。）*
 
 > **进阶建议**：Antigravity 规则优先级为 **拒绝（Deny） > 询问（Ask） > 允许（Allow）**。如果你希望普通浏览/点击免弹窗，但对上传本地文件、执行页面 JS 或底层 CDP 仍保留确认弹窗，可在同一页追加以下条目并设为 **询问**：
