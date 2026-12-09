@@ -1,108 +1,316 @@
-# AGY Chrome Bridge
+<div align="center">
 
-**让 Antigravity（AGY）直接操控你已登录的本机 Google Chrome 浏览器。**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg" />
+  <img alt="AGY Chrome Bridge" src="assets/banner-dark.svg" width="100%" />
+</picture>
 
-采用与现代桌面 Agent 同款的 **Chrome MV3 扩展 + Native Messaging + 鉴权 Unix Domain Socket + CDP（Chrome DevTools Protocol）** 架构：无需重启 Chrome、无需开启 `--remote-debugging-port`，天然复用你本机 Chrome 的 Cookie、SSO、2FA 登录态，并配有可视化小鼠标 HUD 与多会话独立标签组隔离。
+<br />
+<br />
+
+**Let Antigravity (AGY) operate your real, signed-in local Chrome — zero restart, zero debug port, full visual control.**
+
+<p>
+  <a href="https://github.com/Xsw1m/agy-chrome-bridge/releases"><img src="https://img.shields.io/badge/version-v1.2.0-2563EB?style=flat-square" alt="Version" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-16A34A?style=flat-square" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js >= 18" />
+  <img src="https://img.shields.io/badge/chrome-Manifest%20V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome MV3" />
+  <img src="https://img.shields.io/badge/MCP-22%20Tools-6366F1?style=flat-square" alt="22 MCP Tools" />
+  <img src="https://img.shields.io/badge/dependencies-zero-06B6D4?style=flat-square" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-475569?style=flat-square" alt="macOS & Linux" />
+</p>
+
+<p>
+  <strong>English</strong> &nbsp;·&nbsp; <a href="./README_CN.md">简体中文</a>
+</p>
+
+<p>
+  <a href="#why-agy-chrome-bridge">Why AGY Chrome</a> &nbsp;·&nbsp;
+  <a href="#key-capabilities">Capabilities</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#mcp-tool-reference">22 MCP Tools</a> &nbsp;·&nbsp;
+  <a href="#security-model">Security</a> &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a>
+</p>
+
+</div>
 
 ---
 
-## 核心功能亮点
+**AGY Chrome Bridge** connects [Antigravity (AGY)](https://antigravity.google) directly to your running local Chromium browser through a **Chrome MV3 Extension + Native Messaging + Authenticated Unix Domain Socket + Chrome DevTools Protocol (CDP)** pipeline.
 
-- **免调试端口复用真实登录态**：通过 Chrome 官方 Native Messaging 机制桥接，直接操作你已登录的内部系统、SaaS 后台与网页应用。
-- **可视化操作 HUD（带「停止接管」应急按钮）**：
-  - 隔离在 Closed Shadow DOM 中，全屏 `pointer-events: none` 绝不遮挡网页点击；
-  - 四周蓝色流光呼吸边框 + 常显半透明虚拟小鼠标（操作时高亮丝滑移动、点击涟漪、目标元素发光高亮框）；
-  - 底部磨砂动作胶囊实时提示当前动作，点击红色 **「停止接管」** 随时立刻中断调试并收回控制权；
-  - 截屏前自动隐身，扩展弹窗内可一键关闭动效。
-- **多会话并发隔离，互不撞车**：每个 AGY 对话进程自动分配唯一 `sessionId` 和专属彩色 Chrome 标签组（如 `AGY-a3f9`、`AGY:Work`），并发操浏览器互不串页；同标签页内置 CDP 串行锁。
-- **复杂页面穿透与高级交互**：
-  - 穿透 **Open Shadow DOM** 与多层同源 **`iframe`**，自动换算顶层视口坐标；
-  - 智能识别滑块（`role="slider"`）、`cursor: pointer` 自定义点击组件、隐藏 `<input type="file">`（支持直接上传本地文件）；
-  - 支持 `hover` 悬停菜单、`drag` 平滑拖拽、`select` 下拉选择，以及自动捕获并处理浏览器原生 `alert / confirm / prompt` 弹窗。
-- **零外部依赖、安全可控**：纯 Node.js（≥ 18）标准库实现；Unix Socket 仅当前用户可读写（`0600`），每次本地通信校验随机 32 字节本机 Token（`.bridge-token`，不进入 Git）。
+Unlike headless browser bots or `--remote-debugging-port` hacks, it works inside the browser you are already signed into — reusing corporate SSO, 2FA sessions, cookies, and extensions — while keeping concurrent agent sessions cleanly isolated in colored Chrome Tab Groups with a real-time visual HUD and a one-click emergency stop.
 
 ---
 
-## 架构一览
+## Why AGY Chrome Bridge?
 
-```text
-Antigravity (AGY)
-   │  stdio MCP（22 个标准工具 + 内置 Skill）
-   ▼
-mcp-server.mjs（每个 AGY 会话独立 sessionId）
-   │  鉴权 Unix Domain Socket（0600 + 随机 .bridge-token）
-   ▼
-native-host.mjs（Chrome Native Messaging 4 字节长度前缀帧）
-   │  stdin / stdout
-   ▼
-AGY Chrome Bridge 扩展（MV3：chrome.debugger / CDP + 独立 Tab Group + Shadow DOM HUD）
-   │
-   ▼
-你已登录的本机 Chrome 标签页（支持 Chrome / Edge / Brave）
+| Capability | Headless Playwright / Puppeteer | `--remote-debugging-port` | **AGY Chrome Bridge** |
+| :--- | :---: | :---: | :---: |
+| Works without restarting your Chrome | ❌ | ❌ | **✅ Zero restart** |
+| Reuses existing SSO, 2FA & Cookies | ❌ | ⚠️ Fragile | **✅ Native session** |
+| Multi-agent Tab Group isolation | ❌ | ❌ | **✅ Per-session colored groups** |
+| Live visual HUD + emergency **Stop** button | ❌ | ❌ | **✅ Closed Shadow DOM HUD** |
+| Shadow DOM & multi-layer `iframe` penetration | ⚠️ Manual | ⚠️ Manual | **✅ Automatic `@eN` refs** |
+| Zero external npm dependencies | ❌ | ❌ | **✅ Pure Node.js ≥ 18** |
+| Per-machine authenticated local IPC | ❌ | ❌ Open TCP port | **✅ `0600` Socket + 32B Token** |
+
+---
+
+## Key Capabilities
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔐 Real Logins, Zero Friction</h3>
+      Bridges through Chrome's official <strong>Native Messaging</strong> channel — no debugging flags, no separate profile, no re-authenticating behind corporate SSO, Okta, or 2FA portals.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🎯 Interactive Visual HUD &amp; Kill Switch</h3>
+      Injected into an isolated <strong>Closed Shadow DOM</strong> (<code>pointer-events: none</code>): luminous breathing border, smooth virtual cursor, click ripples, target glow boxes, auto-hide during screenshots, and a floating red <strong>Stop</strong> button to reclaim control instantly.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧩 Multi-Session Tab Group Isolation</h3>
+      Every Antigravity conversation receives a unique <code>sessionId</code> and its own colored Chrome Tab Group (e.g., <code>AGY-a3f9</code>, <code>AGY:Work</code>), plus a per-tab CDP execution lock — run parallel agents without tab collisions.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🕳️ Deep DOM &amp; Complex UI Penetration</h3>
+      <code>chrome_snapshot</code> traverses <strong>Open Shadow DOM</strong> and nested same-origin <code>&lt;iframe&gt;</code>s with automatic top-viewport coordinate projection, detecting <code>role="slider"</code>, <code>cursor: pointer</code> controls, hidden <code>&lt;input type="file"&gt;</code>, and native JS dialogs.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🛠️ Full CDP &amp; DevTools Inspection</h3>
+      22 purpose-built MCP tools covering clicks, smooth drags, hovers, React/Vue-safe inputs, local file uploads, full-page screenshots, live Console &amp; Network body inspection, plus a raw <code>chrome_cdp_send</code> escape hatch.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🪶 Zero Dependencies &amp; Local-Only Security</h3>
+      Built exclusively with <strong>Node.js ≥ 18</strong> standard libraries — zero <code>node_modules</code>. All traffic stays strictly on-device over a <code>0600</code> Unix socket verified with constant-time 32-byte token comparison.
+    </td>
+  </tr>
+</table>
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+    AGY["<b>Antigravity (AGY)</b><br/>22 MCP Tools + Built-in Skill"]
+    MCP["<b>mcp-server.mjs</b><br/>Isolated sessionId per conversation"]
+    NH["<b>native-host.mjs</b><br/>Chrome Native Messaging (4-byte length-prefixed frames)"]
+    EXT["<b>AGY Chrome Bridge (MV3 Extension)</b><br/>chrome.debugger (CDP) · Colored Tab Groups · Closed Shadow DOM HUD"]
+    TAB["<b>Your Signed-In Local Browser Tabs</b><br/>Chrome · Chrome Beta/Canary · Edge · Brave"]
+
+    AGY -->|"stdio (MCP JSON-RPC)"| MCP
+    MCP -->|"Unix Socket (0600) + .bridge-token"| NH
+    NH <-->|"stdin / stdout"| EXT
+    EXT <-->|"CDP + Tab Group Isolation"| TAB
+
+    style AGY fill:#1e3a8a,stroke:#3b82f6,color:#f8fafc
+    style MCP fill:#1e293b,stroke:#475569,color:#f8fafc
+    style NH fill:#1e293b,stroke:#475569,color:#f8fafc
+    style EXT fill:#0f172a,stroke:#38bdf8,color:#f8fafc
+    style TAB fill:#064e3b,stroke:#22c55e,color:#f8fafc
 ```
 
 ---
 
-## 方式一：一键交给 AGY 自动安装（推荐）
+## Quick Start
 
-直接把下面这段提示词复制发给你的 **Antigravity（AGY）**：
+> [!NOTE]
+> **Requirements:** macOS or Linux, **Node.js ≥ 18**, and a Chromium-based browser (**Google Chrome**, Chrome Beta/Canary, Microsoft Edge, or Brave).
+
+### Option 1: One-Prompt Install via Antigravity (Recommended)
+
+> [!TIP]
+> Copy and paste this prompt directly into **Antigravity (AGY)** — it will clone, bootstrap, verify, and validate the plugin automatically:
 
 ```text
-请帮我安装 AGY Chrome Bridge 插件，步骤如下：
-1. 将仓库 https://github.com/Xsw1m/agy-chrome-bridge.git 克隆到 ~/.gemini/config/plugins/agy-chrome（如果目录已存在则拉取最新代码）；
-2. 运行 bash ~/.gemini/config/plugins/agy-chrome/install.sh 完成本机 Token 生成、Chrome Native Messaging 注册和端到端测试；
-3. 运行 agy plugin validate ~/.gemini/config/plugins/agy-chrome --strict 确认插件校验通过；
-4. 完成后告诉我最后一步如何在 Chrome 的 chrome://extensions 加载扩展目录 ~/.gemini/config/plugins/agy-chrome/extension。
+Please install the AGY Chrome Bridge plugin for me:
+1. Clone https://github.com/Xsw1m/agy-chrome-bridge.git into ~/.gemini/config/plugins/agy-chrome (or git pull if it already exists);
+2. Run bash ~/.gemini/config/plugins/agy-chrome/install.sh to generate the local auth token, register Chrome Native Messaging, and pass the end-to-end verification tests;
+3. Run agy plugin validate ~/.gemini/config/plugins/agy-chrome --strict to confirm the plugin passes validation;
+4. Let me know once done so I can complete the final step of loading ~/.gemini/config/plugins/agy-chrome/extension in chrome://extensions.
 ```
-
-AGY 跑完后，你只需在 Chrome 里点一次「加载已解压的扩展程序」即可！
 
 ---
 
-## 方式二：手动 2 步安装
+### Option 2: Manual 2-Step Install
 
-### 第 1 步：克隆并执行安装脚本
+#### Step 1 — Clone & run the installer
 
 ```bash
 git clone https://github.com/Xsw1m/agy-chrome-bridge.git ~/.gemini/config/plugins/agy-chrome
 bash ~/.gemini/config/plugins/agy-chrome/install.sh
 ```
 
-脚本会自动完成：
-- 生成本机专属随机鉴权密钥 `.bridge-token`（`0600` 权限）；
-- 注册本机 Chrome（以及已安装的 Edge / Brave）Native Messaging 清单；
-- 运行 22 个 MCP 工具的端到端自检测试。
+The installer automatically:
+- Generates a per-machine 32-byte random `.bridge-token` (`0600` permissions, never committed to Git)
+- Registers the Native Messaging host (`com.agy.chrome_bridge`) for Chrome (plus detected Beta / Canary / Edge / Brave installs)
+- Runs the full 22-tool end-to-end bridge verification suite
 
-### 第 2 步：在 Chrome 加载扩展（仅需做 1 次）
+#### Step 2 — Load the unpacked extension in Chrome (one-time)
 
-1. 在本机 Chrome 地址栏打开 `chrome://extensions`
-2. 开启右上角的 **「开发者模式」**
-3. 点击左上角 **「加载已解压的扩展程序」**，选择目录：
+1. Open `chrome://extensions` in your Chrome browser
+2. Enable **Developer mode** (top-right toggle)
+3. Click **Load unpacked** (top-left) and select:
    ```text
    ~/.gemini/config/plugins/agy-chrome/extension
    ```
-4. 扩展图标亮起绿色 **`ON`** 徽标即表示连接成功！
+4. Once the extension icon displays a green **`ON`** badge, you're live!
 
-> **后续升级**：执行 `cd ~/.gemini/config/plugins/agy-chrome && git pull && bash install.sh`，然后在 `chrome://extensions` 里点一下 **AGY Chrome Bridge** 卡片的 **刷新（↻）** 按钮即可。
+#### Upgrading
+
+```bash
+cd ~/.gemini/config/plugins/agy-chrome && git pull && bash install.sh
+```
+Then click the **Reload (`↻`)** icon on the **AGY Chrome Bridge** card in `chrome://extensions`.
 
 ---
 
-## 提供的 22 个 MCP 工具
+## Try These Prompts in Antigravity
 
-| 类别 | 工具列表 |
+Once connected, just ask Antigravity naturally:
+
+- *"Check my AGY Chrome Bridge status and list all currently open Chrome tabs."*
+- *"Open our internal admin dashboard in a dedicated `Work` tab group, inspect the page, and summarize pending approvals."*
+- *"Attach to my signed-in CRM tab, upload `/Users/me/report.pdf`, fill out the release notes, and wait for my confirmation before clicking Submit."*
+- *"Inspect the Console errors and failed `/api/*` network response bodies on my current localhost tab."*
+
+---
+
+## MCP Tool Reference
+
+AGY Chrome Bridge exposes **22 standard MCP tools** organized into 3 layers, paired with an included `agy-chrome` skill for optimal agent workflows:
+
+| Category | Count | Tools |
+| :--- | :---: | :--- |
+| **Session & Tab Management** | 6 | `chrome_status` · `chrome_list_tabs` · `chrome_open_tab` · `chrome_attach_tab` · `chrome_close_tab` · `chrome_close_session` |
+| **Perception & Interaction** | 12 | `chrome_snapshot` · `chrome_click` · `chrome_hover` · `chrome_drag` · `chrome_select` · `chrome_handle_dialog` · `chrome_fill` · `chrome_press_key` · `chrome_upload_file` · `chrome_scroll` · `chrome_wait` · `chrome_screenshot` |
+| **DevTools & Raw CDP** | 4 | `chrome_evaluate` · `chrome_console_logs` · `chrome_network_logs` · `chrome_cdp_send` |
+
+<details>
+<summary><strong>📖 View full 22-tool specification</strong></summary>
+
+#### Session & Tab Management
+| Tool | Description |
 | :--- | :--- |
-| **会话与标签页** | `chrome_status`、`chrome_list_tabs`、`chrome_open_tab`、`chrome_attach_tab`、`chrome_close_tab`、`chrome_close_session` |
-| **感知与交互** | `chrome_snapshot`、`chrome_click`、`chrome_hover`、`chrome_drag`、`chrome_select`、`chrome_handle_dialog`、`chrome_fill`、`chrome_press_key`、`chrome_upload_file`、`chrome_scroll`、`chrome_wait`、`chrome_screenshot` |
-| **DevTools / CDP** | `chrome_evaluate`、`chrome_console_logs`、`chrome_network_logs`、`chrome_cdp_send` |
+| `chrome_status` | Inspect bridge connectivity, active `sessionId`, AGY Tab Groups, attached tabs, and pending JS dialogs. |
+| `chrome_list_tabs` | List open Chrome tabs with `tabId`, `title`, `url`, `groupTitle`, `isMySession`, and dialog states. |
+| `chrome_open_tab` | Open a URL in this session's isolated Tab Group (optional `groupName`, defaults to non-focus-stealing `active: false`). |
+| `chrome_attach_tab` | Attach CDP debugger to an existing signed-in tab and optionally move it into this session's Tab Group. |
+| `chrome_close_tab` | Detach debugger and close a specific tab by `tabId`. |
+| `chrome_close_session` | Close all tabs belonging **only** to this session's Tab Group without touching personal tabs or other agents. |
+
+#### Perception & Interaction
+| Tool | Description |
+| :--- | :--- |
+| `chrome_snapshot` | Capture structured `@e1, @e2, ...` interactive DOM refs across Open Shadow DOM & same-origin `iframe`s, including sliders, `cursor:pointer` elements, and hidden `<input type="file">`. |
+| `chrome_click` | Dispatch real CDP mouse clicks (left/right/middle, single/double) by `@ref`, CSS selector, or `(x, y)`. |
+| `chrome_hover` | Move cursor over an element via CDP to open hover menus, tooltips, or reveal hidden controls. |
+| `chrome_drag` | Smooth interpolated CDP drag-and-drop for sliders, sortable lists, Kanban boards, and canvas widgets. |
+| `chrome_select` | Select an option in a native `<select>` element by `value` or visible `label`. |
+| `chrome_handle_dialog` | Accept or dismiss blocking native `alert`, `confirm`, `prompt`, or `beforeunload` dialogs. |
+| `chrome_fill` | Fill text into inputs, textareas, or `contenteditable` elements (React/Vue compatible, optional Enter submit). |
+| `chrome_press_key` | Dispatch CDP keyboard events (`Enter`, `Escape`, `Tab`, arrows, etc.) with optional modifier bitmasks. |
+| `chrome_upload_file` | Upload one or more local files directly via `DOM.setFileInputFiles` (works on hidden file inputs). |
+| `chrome_scroll` | Scroll viewport `up`, `down`, `top`, or `bottom` by configurable pixel deltas. |
+| `chrome_wait` | Wait for a CSS selector (including Shadow DOM / `iframe`s), visible text, URL substring, or fixed delay. |
+| `chrome_screenshot` | Capture viewport or `fullPage` PNG/JPEG via CDP (HUD hides automatically during capture; supports `savePath`). |
+
+#### DevTools & Raw CDP
+| Tool | Description |
+| :--- | :--- |
+| `chrome_evaluate` | Execute JavaScript expressions inside the page context via `Runtime.evaluate`. |
+| `chrome_console_logs` | Read console outputs and uncaught page exceptions captured since attach. |
+| `chrome_network_logs` | Inspect captured network requests (with URL filtering) or fetch full response bodies via `getBodyRequestId`. |
+| `chrome_cdp_send` | Raw Chrome DevTools Protocol escape hatch for invoking any CDP method directly. |
+
+</details>
 
 ---
 
-## 安全与隐私说明
+## Security Model
 
-- **100% 本地通信**：所有数据仅在本机 `Chrome ↔ Native Messaging ↔ Unix Socket ↔ AGY` 之间流转，不经过任何第三方中转服务器。
-- **本机强鉴权**：Socket 目录 `0700`、Socket 文件 `0600`，且每次调用都以恒定时间比对本机随机生成的 `.bridge-token`。
-- **随时中断**：页面底部悬浮胶囊提供 **「停止接管」** 按钮，扩展弹窗提供 **「断开调试」** 按钮，随时一键断开 CDP。
+| Layer | Protection Mechanism |
+| :--- | :--- |
+| **100% Local Transport** | All traffic flows strictly inside your machine (`Chrome ↔ Native Messaging ↔ Unix Socket ↔ AGY`). Zero cloud relays, zero telemetry. |
+| **Filesystem Isolation** | Socket directory `/tmp/agy-chrome-bridge-<uid>` is locked to `0700`; socket file `bridge.sock` is locked to `0600` (current OS user only). |
+| **Per-Machine Token Auth** | Every IPC request verifies a 32-byte random `.bridge-token` (`0600`, excluded via `.gitignore`) using constant-time comparison. |
+| **Extension Origin Pinning** | Native Messaging host manifest pins `allowed_origins` strictly to this extension's deterministic MV3 key ID (`idbkkbcohbiajbgclohckpbaofelbboo`). |
+| **Human-in-the-Loop Kill Switch** | Click the floating red **Stop** button on any controlled page — or **Disconnect** in the extension popup — to immediately detach CDP. |
+
+---
+
+## Project Structure
+
+<details>
+<summary><strong>📁 Expand directory layout</strong></summary>
+
+```text
+agy-chrome-bridge/
+├── extension/              # Chrome Manifest V3 extension
+│   ├── manifest.json       # MV3 manifest with deterministic extension key
+│   ├── background.js       # Service worker: Native Messaging + CDP + Tab Groups
+│   ├── hud.js              # Isolated Closed Shadow DOM visual cursor & Stop HUD
+│   ├── popup.html / .js    # Status popup, HUD animation toggle & disconnect control
+│   └── icons/              # Extension icons (16 / 48 / 128)
+├── server/                 # Pure Node.js (>=18) zero-dependency bridge
+│   ├── mcp-server.mjs      # Stdio MCP server exposing 22 Chrome tools
+│   ├── native-host.mjs     # Chrome Native Messaging host & Unix Socket server
+│   ├── bootstrap.mjs       # Auto-generates .bridge-token & registers browser manifests
+│   └── *.sh                # Node-resolving launcher wrappers (nvm/volta/fnm/homebrew)
+├── skills/agy-chrome/      # Built-in Antigravity SKILL.md workflow instructions
+├── test/verify-bridge.mjs  # End-to-end 22-tool verification harness
+├── assets/                 # Logo & adaptive dark/light README banners
+├── install.sh              # One-command installer & self-test script
+├── plugin.json             # Antigravity plugin manifest
+└── mcp_config.json         # MCP server configuration
+```
+
+</details>
+
+---
+
+## FAQ
+
+<details>
+<summary><strong>Extension icon does not show the green <code>ON</code> badge?</strong></summary>
+
+1. Verify `bash ~/.gemini/config/plugins/agy-chrome/install.sh` completed without errors.
+2. Click the **AGY Chrome Bridge** extension icon in Chrome and click **重新连接 (Reconnect)**, or reload the extension card in `chrome://extensions`.
+3. Ensure Node.js `>= 18` is installed (the launcher auto-detects `PATH`, `nvm`, `volta`, `fnm`, and Homebrew paths).
+
+</details>
+
+<details>
+<summary><strong>Can I disable the glowing border and virtual cursor animations?</strong></summary>
+
+Yes! Click the **AGY Chrome Bridge** extension icon in Chrome's toolbar to toggle visual HUD animations off at any time. The HUD also hides automatically whenever `chrome_screenshot` captures a page.
+
+</details>
+
+<details>
+<summary><strong>Does it work with Edge, Brave, or Chrome Canary?</strong></summary>
+
+Yes. On macOS, `bootstrap.mjs` automatically registers Native Messaging manifests for **Google Chrome**, **Chrome Beta**, **Chrome Canary**, **Microsoft Edge**, and **Brave** (whichever are installed). On Linux, it registers **Chrome**, **Chromium**, and **Edge**.
+
+</details>
+
+<details>
+<summary><strong>Can multiple Antigravity conversations control Chrome at the same time?</strong></summary>
+
+Yes. Each MCP server process gets a distinct `sessionId` and manages its own colored Chrome Tab Group. Calls without an explicit `tabId` operate strictly within that conversation's own group, and per-tab CDP locks prevent concurrent command races.
+
+</details>
+
+---
 
 ## License
 
-MIT
+Released under the [MIT License](./LICENSE).

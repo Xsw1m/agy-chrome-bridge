@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" fill="none">
+  <defs>
+    <linearGradient id="bg-light" x1="0" y1="0" x2="1200" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="55%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <radialGradient id="glow-tl-l" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(170 40) rotate(25) scale(460 280)">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-br-l" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1030 310) rotate(-20) scale(420 260)">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring-l" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="50%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="core-l" x1="18" y1="18" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="hud-border-l" x1="658" y1="90" x2="1144" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="50%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <pattern id="dots-light" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#64748B" fill-opacity="0.14"/>
+    </pattern>
+    <filter id="shadow-win-l" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.14"/>
+    </filter>
+    <clipPath id="card-clip-l">
+      <rect x="0.5" y="0.5" width="1199" height="339" rx="18"/>
+    </clipPath>
+    <clipPath id="win-clip-l">
+      <rect x="656" y="34" width="492" height="272" rx="12"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card-clip-l)">
+    <!-- Canvas -->
+    <rect width="1200" height="340" fill="url(#bg-light)"/>
+    <rect width="1200" height="340" fill="url(#dots-light)"/>
+    <rect width="1200" height="340" fill="url(#glow-tl-l)"/>
+    <rect width="1200" height="340" fill="url(#glow-br-l)"/>
+
+    <!-- Left Content -->
+    <g transform="translate(56, 48)">
+      <!-- Version / Category Pill -->
+      <rect x="0" y="0" width="236" height="28" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <circle cx="16" cy="14" r="4" fill="#16A34A"/>
+      <circle cx="16" cy="14" r="7" fill="#16A34A" fill-opacity="0.18"/>
+      <text x="29" y="18.5" fill="#334155" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.06em">v1.2.0  ·  ANTIGRAVITY PLUGIN</text>
+
+      <!-- Logo + Title -->
+      <g transform="translate(0, 50)">
+        <g transform="translate(0, 2)">
+          <circle cx="28" cy="28" r="22" stroke="url(#ring-l)" stroke-width="6.5"/>
+          <circle cx="28" cy="28" r="11.5" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.1" stroke-width="1"/>
+          <circle cx="28" cy="28" r="7.5" fill="url(#core-l)"/>
+          <path d="M28 10.5 L30.3 15.5 L28 14.1 L25.7 15.5 Z" fill="#FFFFFF"/>
+          <path d="M43.2 36.5 L37.8 36.5 L39.6 34.7 L39.1 32 Z" fill="#FFFFFF"/>
+          <path d="M12.8 36.5 L18.2 36.5 L16.4 34.7 L16.9 32 Z" fill="#FFFFFF"/>
+        </g>
+        <text x="72" y="42" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="38" font-weight="750" letter-spacing="-0.025em">AGY Chrome Bridge</text>
+      </g>
+
+      <!-- Subtitle -->
+      <text x="0" y="142" fill="#334155" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="16.5" font-weight="500">Control your signed-in local Chrome directly from Antigravity.</text>
+      <text x="0" y="168" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400">No debug port · Real SSO &amp; Cookies · Isolated Tab Groups · Live HUD</text>
+
+      <!-- Tech Pills -->
+      <g transform="translate(0, 200)">
+        <rect x="0" y="0" width="112" height="32" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+        <text x="56" y="20.5" text-anchor="middle" fill="#1D4ED8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">Chrome MV3</text>
+
+        <rect x="122" y="0" width="144" height="32" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+        <text x="194" y="20.5" text-anchor="middle" fill="#334155" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500">Native Messaging</text>
+
+        <rect x="276" y="0" width="116" height="32" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+        <text x="334" y="20.5" text-anchor="middle" fill="#334155" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500">22 MCP Tools</text>
+
+        <rect x="402" y="0" width="102" height="32" rx="8" fill="#ECFEFF" stroke="#A5F3FC" stroke-width="1"/>
+        <text x="453" y="20.5" text-anchor="middle" fill="#0E7490" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600">Zero Deps</text>
+      </g>
+    </g>
+
+    <!-- Right Visual: Stylized Chrome + Tab Groups + Visual HUD Mockup -->
+    <g filter="url(#shadow-win-l)">
+      <rect x="656" y="34" width="492" height="272" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    </g>
+
+    <g clip-path="url(#win-clip-l)">
+      <!-- Browser Chrome Top Bar -->
+      <rect x="656" y="34" width="492" height="36" fill="#E2E8F0"/>
+      <line x1="656" y1="70" x2="1148" y2="70" stroke="#CBD5E1" stroke-width="1"/>
+
+      <!-- Traffic lights -->
+      <circle cx="674" cy="52" r="5" fill="#EF4444"/>
+      <circle cx="690" cy="52" r="5" fill="#F59E0B"/>
+      <circle cx="706" cy="52" r="5" fill="#22C55E"/>
+
+      <!-- Tab Group 1: AGY-a3f9 (Blue) -->
+      <rect x="724" y="42" width="66" height="20" rx="6" fill="#2563EB"/>
+      <text x="757" y="55.5" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700">AGY-a3f9</text>
+      <path d="M794 42 H910 A6 6 0 0 1 916 48 V70 H788 V48 A6 6 0 0 1 794 42 Z" fill="#FFFFFF"/>
+      <line x1="726" y1="69" x2="916" y2="69" stroke="#2563EB" stroke-width="2"/>
+      <circle cx="803" cy="56" r="3.5" fill="#2563EB"/>
+      <text x="813" y="59.5" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600">Admin Console</text>
+
+      <!-- Tab Group 2: AGY:Work (Purple) -->
+      <rect x="926" y="42" width="66" height="20" rx="6" fill="#7C3AED"/>
+      <text x="959" y="55.5" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700">AGY:Work</text>
+      <text x="1002" y="56.5" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">SaaS CRM</text>
+      <line x1="928" y1="69" x2="1062" y2="69" stroke="#7C3AED" stroke-width="2" stroke-opacity="0.8"/>
+
+      <!-- Address Bar -->
+      <rect x="656" y="70" width="492" height="30" fill="#FFFFFF"/>
+      <line x1="656" y1="100" x2="1148" y2="100" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="670" y="76" width="414" height="18" rx="9" fill="#F1F5F9"/>
+      <circle cx="682" cy="85" r="3" fill="#16A34A"/>
+      <text x="692" y="88.5" fill="#475569" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10">https://console.internal.app/releases  ·  SSO Signed In</text>
+
+      <!-- Extension Icon + Green ON Badge -->
+      <circle cx="1104" cy="85" r="8" stroke="url(#ring-l)" stroke-width="2.2"/>
+      <circle cx="1104" cy="85" r="3" fill="#2563EB"/>
+      <rect x="1116" y="78" width="22" height="14" rx="4" fill="#16A34A"/>
+      <text x="1127" y="88.5" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="8.5" font-weight="800">ON</text>
+
+      <!-- Viewport Content -->
+      <rect x="656" y="100" width="492" height="206" fill="#F8FAFC"/>
+
+      <!-- Sidebar Skeleton -->
+      <rect x="656" y="100" width="96" height="206" fill="#FFFFFF"/>
+      <line x1="752" y1="100" x2="752" y2="306" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="670" y="116" width="56" height="8" rx="4" fill="#CBD5E1"/>
+      <rect x="670" y="136" width="68" height="22" rx="6" fill="#EFF6FF"/>
+      <rect x="678" y="144" width="44" height="6" rx="3" fill="#2563EB"/>
+      <rect x="670" y="166" width="60" height="7" rx="3.5" fill="#E2E8F0"/>
+      <rect x="670" y="182" width="52" height="7" rx="3.5" fill="#E2E8F0"/>
+      <rect x="670" y="198" width="64" height="7" rx="3.5" fill="#E2E8F0"/>
+
+      <!-- Main App Cards -->
+      <rect x="768" y="116" width="360" height="50" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="782" y="128" width="120" height="8" rx="4" fill="#94A3B8"/>
+      <rect x="782" y="144" width="210" height="7" rx="3.5" fill="#E2E8F0"/>
+      <rect x="1052" y="130" width="62" height="20" rx="10" fill="#DCFCE7" stroke="#86EFAC"/>
+      <text x="1083" y="143.5" text-anchor="middle" fill="#15803D" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">READY</text>
+
+      <!-- Action Card with Target Button -->
+      <rect x="768" y="178" width="360" height="72" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="782" y="192" width="150" height="8" rx="4" fill="#94A3B8"/>
+      <rect x="782" y="208" width="196" height="7" rx="3.5" fill="#E2E8F0"/>
+      <rect x="782" y="224" width="126" height="7" rx="3.5" fill="#E2E8F0"/>
+
+      <!-- Highlighted Target Button (@e14) -->
+      <rect x="1002" y="196" width="114" height="36" rx="8" fill="#2563EB"/>
+      <text x="1059" y="218" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600">Submit Form</text>
+
+      <!-- Glowing Element Highlight Frame -->
+      <rect x="998" y="192" width="122" height="44" rx="10" fill="#0EA5E9" fill-opacity="0.12" stroke="#0EA5E9" stroke-width="2"/>
+
+      <!-- Click Ripple -->
+      <circle cx="1096" cy="221" r="13" stroke="#0EA5E9" stroke-width="1.5" stroke-opacity="0.75"/>
+      <circle cx="1096" cy="221" r="22" stroke="#0EA5E9" stroke-width="1" stroke-opacity="0.35"/>
+
+      <!-- AGY Virtual Cursor + Pill Tag -->
+      <g transform="translate(1093, 217)">
+        <path d="M2 2 L2 21 L7.5 16.5 L11.5 23 L14.5 21.5 L10.5 15 L17 14.5 Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(952, 164)">
+        <rect x="0" y="0" width="90" height="22" rx="11" fill="#0F172A" fill-opacity="0.92" stroke="#38BDF8" stroke-width="1"/>
+        <text x="45" y="14.5" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600">click @e14</text>
+      </g>
+
+      <!-- Blue HUD Breathing Border inside Viewport -->
+      <rect x="658" y="102" width="488" height="202" rx="0" stroke="url(#hud-border-l)" stroke-width="3" fill="none" stroke-opacity="0.9"/>
+
+      <!-- Frosted Bottom HUD Capsule with Red Stop Button -->
+      <g transform="translate(778, 264)">
+        <rect x="0" y="0" width="248" height="30" rx="15" fill="#0F172A" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1"/>
+        <circle cx="16" cy="15" r="4" fill="#38BDF8"/>
+        <text x="28" y="18.5" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500">AGY Controlling · CDP</text>
+        <rect x="172" y="5" width="70" height="20" rx="10" fill="#DC2626"/>
+        <text x="207" y="18.5" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="700">Stop</text>
+      </g>
+    </g>
+
+    <!-- Outer Card Border -->
+    <rect x="0.5" y="0.5" width="1199" height="339" rx="18" stroke="#CBD5E1" stroke-width="1"/>
+  </g>
+</svg>
