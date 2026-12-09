@@ -291,6 +291,24 @@ agy-chrome-bridge/
 ## FAQ
 
 <details>
+<summary><strong>How do I approve all 22 MCP tools at once instead of clicking "Always Allow" for each tool?</strong></summary>
+
+Under Antigravity's default **Request Review** or **Auto** permission presets, MCP tools prompt for approval individually on first use. To allow all 22 `agy-chrome` tools at once, go to **Settings → General → Global Permissions → Allow list** and add:
+
+```text
+mcp(agy-chrome_agy-chrome/*)
+```
+
+> **Tip:** Antigravity evaluates rules in **Deny > Ask > Allow** order. If you still want confirmation prompts for sensitive operations (such as uploading local files, evaluating JS, or sending raw CDP commands), add them to your **Ask list**:
+> ```text
+> mcp(agy-chrome_agy-chrome/chrome_upload_file)
+> mcp(agy-chrome_agy-chrome/chrome_evaluate)
+> mcp(agy-chrome_agy-chrome/chrome_cdp_send)
+> ```
+
+</details>
+
+<details>
 <summary><strong>Extension icon does not show the green <code>ON</code> badge?</strong></summary>
 
 1. Verify `bash ~/.gemini/config/plugins/agy-chrome/install.sh` completed without errors.

@@ -291,6 +291,24 @@ agy-chrome-bridge/
 ## 常见问题
 
 <details>
+<summary><strong>每次调用不同工具都会弹窗问「始终允许」，怎么一次性全部放行？</strong></summary>
+
+在 Antigravity 默认的 **Request Review** 或 **Auto** 权限预设下，MCP 工具默认按单个工具粒度在首次调用时询问。要一次性放行 `agy-chrome` 的全部 22 个工具，请打开 **Settings → General → Global Permissions → Allow list**，添加：
+
+```text
+mcp(agy-chrome_agy-chrome/*)
+```
+
+> **进阶建议**：Antigravity 规则优先级为 **Deny > Ask > Allow**。如果你希望普通浏览/点击免弹窗，但对上传本地文件、执行页面 JS 或底层 CDP 仍保留弹窗确认，可在 **Ask list** 中追加：
+> ```text
+> mcp(agy-chrome_agy-chrome/chrome_upload_file)
+> mcp(agy-chrome_agy-chrome/chrome_evaluate)
+> mcp(agy-chrome_agy-chrome/chrome_cdp_send)
+> ```
+
+</details>
+
+<details>
 <summary><strong>扩展图标没有显示绿色 <code>ON</code> 徽标怎么办？</strong></summary>
 
 1. 确认已完整执行 `bash ~/.gemini/config/plugins/agy-chrome/install.sh` 且测试通过。
