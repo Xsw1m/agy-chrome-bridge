@@ -293,17 +293,19 @@ agy-chrome-bridge/
 <details>
 <summary><strong>每次调用不同工具都会弹窗问「始终允许」，怎么一次性全部放行？</strong></summary>
 
-在 Antigravity 默认的 **Request Review** 或 **Auto** 权限预设下，MCP 工具默认按单个工具粒度在首次调用时询问。要一次性放行 `agy-chrome` 的全部 22 个工具，请打开 **Settings → General → Global Permissions → Allow list**，添加：
+在 Antigravity 默认的 **Request Review** 或 **Auto** 权限预设下，MCP 工具默认按单个工具粒度在首次调用时询问。要一次性放行 `agy-chrome` 的全部 22 个工具，请打开 **设置 → 权限 → MCP 工具**，点击右上角 **添加**，选择 **允许** 并填入：
 
 ```text
-mcp(agy-chrome_agy-chrome/*)
+agy-chrome_agy-chrome/*
 ```
 
-> **进阶建议**：Antigravity 规则优先级为 **Deny > Ask > Allow**。如果你希望普通浏览/点击免弹窗，但对上传本地文件、执行页面 JS 或底层 CDP 仍保留弹窗确认，可在 **Ask list** 中追加：
+*（注意：在「MCP 工具」专属页里不需要外层 `mcp(...)` 包裹；如果通过策略表达式配置，则写作 `mcp(agy-chrome_agy-chrome/*)`。）*
+
+> **进阶建议**：Antigravity 规则优先级为 **拒绝（Deny） > 询问（Ask） > 允许（Allow）**。如果你希望普通浏览/点击免弹窗，但对上传本地文件、执行页面 JS 或底层 CDP 仍保留确认弹窗，可在同一页追加以下条目并设为 **询问**：
 > ```text
-> mcp(agy-chrome_agy-chrome/chrome_upload_file)
-> mcp(agy-chrome_agy-chrome/chrome_evaluate)
-> mcp(agy-chrome_agy-chrome/chrome_cdp_send)
+> agy-chrome_agy-chrome/chrome_upload_file
+> agy-chrome_agy-chrome/chrome_evaluate
+> agy-chrome_agy-chrome/chrome_cdp_send
 > ```
 
 </details>

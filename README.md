@@ -293,17 +293,19 @@ agy-chrome-bridge/
 <details>
 <summary><strong>How do I approve all 22 MCP tools at once instead of clicking "Always Allow" for each tool?</strong></summary>
 
-Under Antigravity's default **Request Review** or **Auto** permission presets, MCP tools prompt for approval individually on first use. To allow all 22 `agy-chrome` tools at once, go to **Settings → General → Global Permissions → Allow list** and add:
+Under Antigravity's default **Request Review** or **Auto** permission presets, MCP tools prompt for approval individually on first use. To allow all 22 `agy-chrome` tools at once, open **Settings → General → Global Permissions → MCP Tools**, click **Add**, select **Allow**, and enter:
 
 ```text
-mcp(agy-chrome_agy-chrome/*)
+agy-chrome_agy-chrome/*
 ```
 
-> **Tip:** Antigravity evaluates rules in **Deny > Ask > Allow** order. If you still want confirmation prompts for sensitive operations (such as uploading local files, evaluating JS, or sending raw CDP commands), add them to your **Ask list**:
+*(If editing raw policy rules rather than the **MCP Tools** sub-page, use the full resource syntax `mcp(agy-chrome_agy-chrome/*)`.)*
+
+> **Tip:** Antigravity evaluates rules in **Deny > Ask > Allow** order. If you still want confirmation prompts for sensitive operations (such as uploading local files, evaluating JS, or sending raw CDP commands), add these entries set to **Ask** in the same **MCP Tools** list:
 > ```text
-> mcp(agy-chrome_agy-chrome/chrome_upload_file)
-> mcp(agy-chrome_agy-chrome/chrome_evaluate)
-> mcp(agy-chrome_agy-chrome/chrome_cdp_send)
+> agy-chrome_agy-chrome/chrome_upload_file
+> agy-chrome_agy-chrome/chrome_evaluate
+> agy-chrome_agy-chrome/chrome_cdp_send
 > ```
 
 </details>
