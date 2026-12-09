@@ -26,6 +26,7 @@
 </p>
 
 <p>
+  <a href="#live-hud-demo">Demo</a> &nbsp;·&nbsp;
   <a href="#why-agy-chrome-bridge">Why AGY Chrome</a> &nbsp;·&nbsp;
   <a href="#key-capabilities">Capabilities</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
@@ -42,6 +43,16 @@
 **AGY Chrome Bridge** connects [Antigravity (AGY)](https://antigravity.google) directly to your running local Chromium browser through a **Chrome MV3 Extension + Native Messaging + Authenticated Unix Domain Socket + Chrome DevTools Protocol (CDP)** pipeline.
 
 Unlike headless browser bots or `--remote-debugging-port` hacks, it works inside the browser you are already signed into — reusing corporate SSO, 2FA sessions, cookies, and extensions — while keeping concurrent agent sessions cleanly isolated in colored Chrome Tab Groups with a real-time visual HUD and a one-click emergency stop.
+
+---
+
+## Live HUD Demo
+
+<div align="center">
+  <img src="assets/demo.gif" alt="AGY Chrome Bridge Live HUD Demo — Tab Group isolation, chrome_fill, chrome_upload_file, chrome_click, and emergency Stop HUD" width="100%" />
+  <br />
+  <sub>Real-time Closed Shadow DOM HUD: breathing border, virtual cursor &amp; click ripples, colored Tab Group isolation (<code>AGY-a3f9</code> / <code>AGY:Work</code>), and one-click <strong>Stop Takeover</strong>.</sub>
+</div>
 
 ---
 

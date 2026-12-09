@@ -26,6 +26,7 @@
 </p>
 
 <p>
+  <a href="#动态演示">动态演示</a> &nbsp;·&nbsp;
   <a href="#为什么选择-agy-chrome-bridge">方案对比</a> &nbsp;·&nbsp;
   <a href="#核心能力">核心能力</a> &nbsp;·&nbsp;
   <a href="#架构一览">架构一览</a> &nbsp;·&nbsp;
@@ -42,6 +43,16 @@
 **AGY Chrome Bridge** 采用 **Chrome MV3 扩展 + Native Messaging + 鉴权 Unix Domain Socket + CDP（Chrome DevTools Protocol）** 架构，将 [Antigravity（AGY）](https://antigravity.google) 与你本机正在运行的 Chromium 浏览器无缝打通。
 
 无需重启浏览器、无需附加 `--remote-debugging-port` 启动参数，天然复用本机 Chrome 已有的 Cookie、企业 SSO 与 2FA 登录态；同时通过彩色隔离标签组防止多会话撞车，并提供可随时一键中断的可视化接管 HUD。
+
+---
+
+## 动态演示
+
+<div align="center">
+  <img src="assets/demo.gif" alt="AGY Chrome Bridge 可视化 HUD 动态演示" width="100%" />
+  <br />
+  <sub>Closed Shadow DOM 实时 HUD：蓝色呼吸光框、虚拟小鼠标与点击涟漪、彩色隔离标签组（<code>AGY-a3f9</code> / <code>AGY:Work</code>）及底部一键 <strong>Stop Takeover</strong> 急停按钮。</sub>
+</div>
 
 ---
 
