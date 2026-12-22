@@ -1,7 +1,7 @@
 {
   "name": "agy-chrome",
   "displayName": "AGY Chrome Bridge",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Control your signed-in local Google Chrome directly from Antigravity via Native Messaging, authenticated Unix Socket IPC, visual cursor HUD, per-session isolated Tab Groups, iframe/Shadow DOM snapshot, and full CDP.",
   "repository": "https://github.com/Xsw1m/agy-chrome-bridge",
   "logo": "assets/logo.svg",

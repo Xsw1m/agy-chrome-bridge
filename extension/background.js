@@ -136,8 +136,23 @@ function shortLabel(raw, fallback = '') {
 
 function updateBadge() {
   try {
-    chrome.action.setBadgeText({ text: connected ? 'ON' : '' });
-    chrome.action.setBadgeBackgroundColor({ color: connected ? '#16a34a' : '#dc2626' });
+    if (!chrome.action) return;
+    if (connected) {
+      chrome.action.setBadgeText({ text: 'ON' });
+      chrome.action.setBadgeBackgroundColor({ color: '#16a34a' });
+      chrome.action.setTitle({ title: 'AGY Chrome Bridge — connected' });
+    } else if (lastError) {
+      chrome.action.setBadgeText({ text: '!' });
+      chrome.action.setBadgeBackgroundColor({ color: '#dc2626' });
+      chrome.action.setTitle({ title: `AGY Chrome Bridge — ${lastError}` });
+    } else {
+      chrome.action.setBadgeText({ text: 'OFF' });
+      chrome.action.setBadgeBackgroundColor({ color: '#6b7280' });
+      chrome.action.setTitle({ title: 'AGY Chrome Bridge — disconnected' });
+    }
+    try {
+      chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
+    } catch (_) {}
   } catch (_) {}
 }
 
@@ -549,6 +564,75 @@ function refToSelector(ref, selector) {
   return selector;
 }
 
+async function getViewportInfo(tabId) {
+  const vp = await evalInTab(
+    tabId,
+    `({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1 })`,
+    false
+  );
+  return vp && vp.width > 0 && vp.height > 0 ? vp : { width: 1280, height: 800, dpr: 1 };
+}
+
+async function scaleCoordsIfNeeded(tabId, x, y, imageWidth, imageHeight) {
+  const iw = Number(imageWidth);
+  const ih = Number(imageHeight);
+  if (iw > 0 && ih > 0) {
+    const vp = await getViewportInfo(tabId);
+    return {
+      x: x * (vp.width / iw),
+      y: y * (vp.height / ih),
+    };
+  }
+  return { x, y };
+}
+
+function parseImageDimensions(base64, format) {
+  try {
+    const bin = atob(base64.slice(0, 65536));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (format === 'png' && bytes.length >= 24 && bytes[0] === 0x89 && bytes[1] === 0x50) {
+      const width = ((bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19]) >>> 0;
+      const height = ((bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23]) >>> 0;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (format === 'jpeg' && bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+      let i = 2;
+      while (i < bytes.length) {
+        if (bytes[i] !== 0xff) { i += 1; continue; }
+        while (i < bytes.length && bytes[i] === 0xff) i += 1;
+        if (i >= bytes.length) break;
+        const marker = bytes[i++];
+        if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (i + 2 > bytes.length) break;
+        const len = (bytes[i] << 8) | bytes[i + 1];
+        if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+          if (i + 7 > bytes.length) break;
+          const height = (bytes[i + 3] << 8) | bytes[i + 4];
+          const width = (bytes[i + 5] << 8) | bytes[i + 6];
+          return width > 0 && height > 0 ? { width, height } : null;
+        }
+        i += len;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+function resolveModifierMask(modifiers) {
+  if (typeof modifiers === 'number' && Number.isFinite(modifiers)) return modifiers;
+  if (!Array.isArray(modifiers)) return 0;
+  let mask = 0;
+  for (const item of modifiers) {
+    const k = String(item || '').toLowerCase();
+    if (k === 'alt' || k === 'option') mask |= 1;
+    else if (k === 'control' || k === 'ctrl') mask |= 2;
+    else if (k === 'meta' || k === 'command' || k === 'cmd') mask |= 4;
+    else if (k === 'shift') mask |= 8;
+  }
+  return mask;
+}
+
 const FIND_DEEP_HELPER = `
   function findDeepWithOffset(root, sel, offX = 0, offY = 0, win = window) {
     try {
@@ -813,6 +897,7 @@ const handlers = {
       const maxElements = Math.min(Number(params.maxElements || 300), 600);
       const maxTextChars = Math.min(Number(params.maxTextChars || 4000), 20000);
       const includeCursorPointer = params.includeCursorPointer !== false;
+      const viewportOnly = Boolean(params.viewportOnly);
 
       const script = `(() => {
         const interactiveSelector = [
@@ -936,6 +1021,11 @@ const handlers = {
           const visible = style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0 && rect.width > 0 && rect.height > 0;
           if (!visible && !isFileInput) continue;
 
+          const absX = Math.round(offX + rect.left + rect.width / 2);
+          const absY = Math.round(offY + rect.top + rect.height / 2);
+          const inViewport = absX >= 0 && absY >= 0 && absX <= window.innerWidth && absY <= window.innerHeight;
+          if (${viewportOnly} && !inViewport && !isFileInput) continue;
+
           idx += 1;
           const refId = 'e' + idx;
           el.setAttribute('data-agy-ref', refId);
@@ -952,9 +1042,14 @@ const handlers = {
             value = String(el.getAttribute('aria-valuenow'));
           }
 
-          const absX = Math.round(offX + rect.left + rect.width / 2);
-          const absY = Math.round(offY + rect.top + rect.height / 2);
-          const inViewport = absX >= 0 && absY >= 0 && absX <= window.innerWidth && absY <= window.innerHeight;
+          const selectOptions = tag === 'select'
+            ? Array.from(el.options).slice(0, 30).map((o) => ({
+                value: o.value,
+                label: (o.label || o.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80),
+                ...(o.selected ? { selected: true } : {}),
+                ...(o.disabled ? { disabled: true } : {}),
+              }))
+            : null;
 
           const item = {
             ref: '@' + refId,
@@ -967,6 +1062,7 @@ const handlers = {
             ...(rawText ? { text: rawText.slice(0, 120) } : {}),
             ...(titleAttr && !ariaLabel ? { title: titleAttr.slice(0, 100) } : {}),
             ...(value ? { value } : {}),
+            ...(selectOptions ? { options: selectOptions } : {}),
             ...(el.getAttribute('aria-valuemin') !== null ? { min: el.getAttribute('aria-valuemin'), max: el.getAttribute('aria-valuemax') } : {}),
             ...(el.getAttribute('aria-expanded') !== null ? { expanded: el.getAttribute('aria-expanded') === 'true' } : {}),
             ...(el.getAttribute('aria-selected') === 'true' ? { selected: true } : {}),
@@ -1007,7 +1103,7 @@ const handlers = {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
     return withTabLock(tabId, async () => {
       assertNotStopped(tabId);
-      const { ref, selector, x, y, button = 'left', clickCount = 1 } = params;
+      const { ref, selector, x, y, imageWidth, imageHeight, button = 'left', clickCount = 1, _fastHud = false } = params;
       await ensureDebugger(tabId);
 
       let cx = x;
@@ -1034,6 +1130,10 @@ const handlers = {
         cy = meta.y;
         box = meta.box;
         elemLabel = meta.label;
+      } else if (typeof cx === 'number' && typeof cy === 'number') {
+        const scaled = await scaleCoordsIfNeeded(tabId, cx, cy, imageWidth, imageHeight);
+        cx = scaled.x;
+        cy = scaled.y;
       }
 
       if (typeof cx !== 'number' || typeof cy !== 'number') {
@@ -1052,7 +1152,7 @@ const handlers = {
           box,
           ripple: true,
         },
-        210
+        _fastHud ? 0 : 210
       );
       assertNotStopped(tabId);
 
@@ -1075,7 +1175,7 @@ const handlers = {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
     return withTabLock(tabId, async () => {
       assertNotStopped(tabId);
-      const { ref, selector, x, y } = params;
+      const { ref, selector, x, y, imageWidth, imageHeight, _fastHud = false } = params;
       await ensureDebugger(tabId);
       let cx = x;
       let cy = y;
@@ -1101,6 +1201,10 @@ const handlers = {
         cy = meta.y;
         box = meta.box;
         elemLabel = meta.label;
+      } else if (typeof cx === 'number' && typeof cy === 'number') {
+        const scaled = await scaleCoordsIfNeeded(tabId, cx, cy, imageWidth, imageHeight);
+        cx = scaled.x;
+        cy = scaled.y;
       }
 
       if (typeof cx !== 'number' || typeof cy !== 'number') {
@@ -1118,7 +1222,7 @@ const handlers = {
           box,
           ripple: false,
         },
-        200
+        _fastHud ? 0 : 200
       );
       assertNotStopped(tabId);
 
@@ -1131,7 +1235,7 @@ const handlers = {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
     return withTabLock(tabId, async () => {
       assertNotStopped(tabId);
-      const { fromRef, fromSelector, fromX, fromY, toRef, toSelector, toX, toY, steps = 10 } = params;
+      const { fromRef, fromSelector, fromX, fromY, toRef, toSelector, toX, toY, imageWidth, imageHeight, steps = 10, _fastHud = false } = params;
       await ensureDebugger(tabId);
 
       async function resolvePoint(r, s, px, py) {
@@ -1152,7 +1256,10 @@ const handlers = {
           if (!meta) throw new Error(`Element not found: ${r || s}`);
           return meta;
         }
-        if (typeof px === 'number' && typeof py === 'number') return { x: px, y: py, box: null, label: '' };
+        if (typeof px === 'number' && typeof py === 'number') {
+          const scaled = await scaleCoordsIfNeeded(tabId, px, py, imageWidth, imageHeight);
+          return { x: scaled.x, y: scaled.y, box: null, label: '' };
+        }
         throw new Error('Must provide source/target ref, selector, or numeric (x, y)');
       }
 
@@ -1171,7 +1278,7 @@ const handlers = {
           box: start.box,
           ripple: true,
         },
-        210
+        _fastHud ? 0 : 210
       );
       assertNotStopped(tabId);
 
@@ -1195,7 +1302,7 @@ const handlers = {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
     return withTabLock(tabId, async () => {
       assertNotStopped(tabId);
-      const { ref, selector, value, label } = params;
+      const { ref, selector, value, label, _fastHud = false } = params;
       const sel = refToSelector(ref, selector);
       if (!sel) throw new Error('ref or selector is required');
       if (value === undefined && label === undefined) throw new Error('value or label is required');
@@ -1224,7 +1331,7 @@ const handlers = {
             box: meta.box,
             ripple: true,
           },
-          180
+          _fastHud ? 0 : 180
         );
       }
 
@@ -1277,7 +1384,7 @@ const handlers = {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
     return withTabLock(tabId, async () => {
       assertNotStopped(tabId);
-      const { ref, selector, text, clear = true, submit = false } = params;
+      const { ref, selector, text, clear = true, submit = false, _fastHud = false } = params;
       if (typeof text !== 'string') throw new Error('text (string) is required');
       const sel = refToSelector(ref, selector);
       if (!sel) throw new Error('ref or selector is required');
@@ -1308,7 +1415,7 @@ const handlers = {
           box: meta.box,
           ripple: true,
         },
-        190
+        _fastHud ? 0 : 190
       );
       assertNotStopped(tabId);
 
@@ -1377,7 +1484,7 @@ const handlers = {
       await hudAction(tabId, { statusText: `正在按键 ${key}` });
 
       const keyMap = {
-        Enter: { code: 'Enter', vk: 13 },
+        Enter: { code: 'Enter', vk: 13, text: '\r' },
         Escape: { code: 'Escape', vk: 27 },
         Tab: { code: 'Tab', vk: 9 },
         Backspace: { code: 'Backspace', vk: 8 },
@@ -1386,14 +1493,45 @@ const handlers = {
         ArrowDown: { code: 'ArrowDown', vk: 40 },
         ArrowLeft: { code: 'ArrowLeft', vk: 37 },
         ArrowRight: { code: 'ArrowRight', vk: 39 },
-        Space: { code: 'Space', vk: 32, key: ' ' },
+        PageUp: { code: 'PageUp', vk: 33 },
+        PageDown: { code: 'PageDown', vk: 34 },
+        Home: { code: 'Home', vk: 36 },
+        End: { code: 'End', vk: 35 },
+        Space: { code: 'Space', vk: 32, key: ' ', text: ' ' },
+        ' ': { code: 'Space', vk: 32, key: ' ', text: ' ' },
       };
-      const info = keyMap[key] || { code: key.length === 1 ? `Key${key.toUpperCase()}` : key, vk: key.charCodeAt(0) };
+      const upper = key.length === 1 ? key.toUpperCase() : key;
+      const fallbackCode = key.length === 1
+        ? (/[A-Za-z]/.test(key) ? `Key${upper}` : /[0-9]/.test(key) ? `Digit${key}` : key)
+        : key;
+      const info = keyMap[key] || { code: fallbackCode, vk: upper.charCodeAt(0), ...(key.length === 1 ? { text: key } : {}) };
       const k = info.key || key;
+      const mask = resolveModifierMask(modifiers);
+      const hasCommandModifier = (mask & (1 | 2 | 4)) !== 0;
 
-      await cdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: info.code, windowsVirtualKeyCode: info.vk, modifiers });
-      await cdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: info.code, windowsVirtualKeyCode: info.vk, modifiers });
-      return { tabId, pressed: key };
+      const downParams = {
+        type: 'keyDown',
+        key: k,
+        code: info.code,
+        windowsVirtualKeyCode: info.vk,
+        nativeVirtualKeyCode: info.vk,
+        modifiers: mask,
+      };
+      if (info.text !== undefined && !hasCommandModifier) {
+        downParams.text = info.text;
+        downParams.unmodifiedText = info.text;
+      }
+
+      await cdp(tabId, 'Input.dispatchKeyEvent', downParams);
+      await cdp(tabId, 'Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: k,
+        code: info.code,
+        windowsVirtualKeyCode: info.vk,
+        nativeVirtualKeyCode: info.vk,
+        modifiers: mask,
+      });
+      return { tabId, pressed: key, modifiers: mask };
     });
   },
 
@@ -1446,21 +1584,86 @@ const handlers = {
 
   async scroll(params = {}) {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
-    const { direction = 'down', amount = 600 } = params;
-    const dirLabel = { down: '向下滚动', up: '向上滚动', top: '回到顶部', bottom: '滚到底部' }[direction] || '滚动页面';
-    await hudAction(tabId, { statusText: `正在${dirLabel}` });
-    const pos = await evalInTab(
-      tabId,
-      `(() => {
-        if (${JSON.stringify(direction)} === 'top') window.scrollTo(0, 0);
-        else if (${JSON.stringify(direction)} === 'bottom') window.scrollTo(0, document.body.scrollHeight);
-        else if (${JSON.stringify(direction)} === 'up') window.scrollBy(0, -${Number(amount)});
-        else window.scrollBy(0, ${Number(amount)});
-        return { scrollX: Math.round(window.scrollX), scrollY: Math.round(window.scrollY), scrollHeight: document.body.scrollHeight };
-      })()`,
-      false
-    );
-    return { tabId, ...pos };
+    return withTabLock(tabId, async () => {
+      assertNotStopped(tabId);
+      await ensureDebugger(tabId);
+      const { direction = 'down', amount = 600, deltaX, deltaY, ref, selector, x, y, imageWidth, imageHeight } = params;
+      const sel = refToSelector(ref, selector);
+
+      if ((direction === 'top' || direction === 'bottom') && deltaX === undefined && deltaY === undefined) {
+        await hudAction(tabId, { statusText: direction === 'top' ? '正在回到顶部' : '正在滚到底部' });
+        const pos = await evalInTab(
+          tabId,
+          `(() => {
+            ${FIND_DEEP_HELPER}
+            const hit = ${sel ? `findDeepWithOffset(document, ${JSON.stringify(sel)})` : 'null'};
+            if (hit?.el) {
+              hit.el.scrollTop = ${JSON.stringify(direction)} === 'top' ? 0 : hit.el.scrollHeight;
+              return { scrollX: Math.round(hit.el.scrollLeft), scrollY: Math.round(hit.el.scrollTop), scrollHeight: hit.el.scrollHeight };
+            }
+            if (${JSON.stringify(direction)} === 'top') window.scrollTo(0, 0);
+            else window.scrollTo(0, document.body.scrollHeight);
+            return { scrollX: Math.round(window.scrollX), scrollY: Math.round(window.scrollY), scrollHeight: document.body.scrollHeight };
+          })()`,
+          false
+        );
+        return { tabId, ...pos };
+      }
+
+      let cx;
+      let cy;
+      if (sel) {
+        const meta = await evalInTab(
+          tabId,
+          `(() => {
+            ${FIND_DEEP_HELPER}
+            const hit = findDeepWithOffset(document, ${JSON.stringify(sel)});
+            if (!hit) return null;
+            return getElemMeta(hit);
+          })()`,
+          false
+        );
+        if (!meta) throw new Error(`Element not found: ${ref || selector}`);
+        cx = meta.x;
+        cy = meta.y;
+      } else if (typeof x === 'number' && typeof y === 'number') {
+        const scaled = await scaleCoordsIfNeeded(tabId, x, y, imageWidth, imageHeight);
+        cx = scaled.x;
+        cy = scaled.y;
+      } else {
+        const vp = await getViewportInfo(tabId);
+        cx = vp.width / 2;
+        cy = vp.height / 2;
+      }
+
+      const dx = typeof deltaX === 'number' && Number.isFinite(deltaX) ? deltaX : 0;
+      const dy = typeof deltaY === 'number' && Number.isFinite(deltaY)
+        ? deltaY
+        : (direction === 'up' ? -Number(amount) : Number(amount));
+
+      await hudAction(tabId, {
+        statusText: dy < 0 ? '正在向上滚动' : '正在向下滚动',
+        cursorTag: `scroll ${Math.round(dy)}`,
+        x: cx,
+        y: cy,
+      });
+
+      await cdp(tabId, 'Input.dispatchMouseEvent', {
+        type: 'mouseWheel',
+        x: cx,
+        y: cy,
+        deltaX: dx,
+        deltaY: dy,
+      });
+
+      const pos = await evalInTab(
+        tabId,
+        `({ scrollX: Math.round(window.scrollX), scrollY: Math.round(window.scrollY), scrollHeight: document.body?.scrollHeight || 0 })`,
+        false
+      ).catch(() => ({}));
+
+      return { tabId, x: Math.round(cx), y: Math.round(cy), deltaX: dx, deltaY: dy, ...pos };
+    });
   },
 
   async wait(params = {}) {
@@ -1503,6 +1706,7 @@ const handlers = {
     const tabId = await resolveTabId(params.tabId, params._sessionId);
     const { format = 'png', quality = 85, fullPage = false } = params;
     await ensureDebugger(tabId);
+    const viewport = await getViewportInfo(tabId).catch(() => null);
     // Hide HUD temporarily so screenshots remain 100% clean
     await hudHideTemp(tabId, true);
     await new Promise((r) => setTimeout(r, 40));
@@ -1510,15 +1714,135 @@ const handlers = {
       const opts = { format, fromSurface: true, captureBeyondViewport: Boolean(fullPage) };
       if (format === 'jpeg') opts.quality = quality;
       const res = await cdp(tabId, 'Page.captureScreenshot', opts);
+      const imageDimensions = parseImageDimensions(res.data, format);
       return {
         tabId,
         format,
         mimeType: format === 'jpeg' ? 'image/jpeg' : 'image/png',
+        ...(viewport ? { viewport } : {}),
+        ...(imageDimensions ? { imageDimensions } : {}),
         base64: res.data,
       };
     } finally {
       await hudHideTemp(tabId, false);
     }
+  },
+
+  async run_actions(params = {}) {
+    const sid = params._sessionId || 'default';
+    const tabId = await resolveTabId(params.tabId, sid);
+    const {
+      actions,
+      stopOnError = true,
+      includeSnapshot = false,
+      includeScreenshot = false,
+    } = params;
+    if (!Array.isArray(actions) || actions.length === 0) {
+      throw new Error('actions must be a non-empty array');
+    }
+
+    const ALLOWED = new Set([
+      'click',
+      'fill',
+      'hover',
+      'drag',
+      'select',
+      'press_key',
+      'scroll',
+      'wait',
+      'navigate',
+      'handle_dialog',
+    ]);
+
+    const steps = [];
+    let failedIndex = null;
+
+    for (let i = 0; i < actions.length; i++) {
+      assertNotStopped(tabId);
+      const step = actions[i] || {};
+      const action = String(step.action || '');
+      const stepParams = {
+        ...(step.params && typeof step.params === 'object' ? step.params : {}),
+        tabId,
+        _sessionId: sid,
+        _fastHud: true,
+      };
+
+      try {
+        if (!ALLOWED.has(action)) {
+          throw new Error(`Unsupported batch action: ${action}`);
+        }
+        let result;
+        if (action === 'navigate') {
+          if (!stepParams.url) throw new Error('navigate action requires params.url');
+          result = await handlers.open_tab({
+            tabId,
+            url: stepParams.url,
+            waitForLoad: stepParams.waitForLoad !== false,
+            _sessionId: sid,
+          });
+        } else {
+          result = await handlers[action](stepParams);
+        }
+
+        let expectation = null;
+        if (step.expect && typeof step.expect === 'object') {
+          expectation = await handlers.wait({
+            tabId,
+            _sessionId: sid,
+            selector: step.expect.selector,
+            text: step.expect.text,
+            urlContains: step.expect.urlContains,
+            timeoutMs: step.expect.timeoutMs ?? 10000,
+          });
+        } else if (typeof step.waitMs === 'number' && step.waitMs > 0) {
+          await new Promise((r) => setTimeout(r, Math.min(step.waitMs, 30000)));
+        }
+
+        steps.push({
+          index: i,
+          action,
+          ok: true,
+          result,
+          ...(expectation ? { expectation } : {}),
+        });
+      } catch (err) {
+        steps.push({
+          index: i,
+          action,
+          ok: false,
+          error: err?.message || String(err),
+        });
+        failedIndex = i;
+        if (stopOnError) break;
+      }
+    }
+
+    const out = {
+      tabId,
+      completed: failedIndex === null,
+      executed: steps.length,
+      failedIndex,
+      steps,
+    };
+
+    if (includeSnapshot) {
+      try {
+        out.snapshot = await handlers.snapshot({ tabId, _sessionId: sid });
+      } catch (err) {
+        out.snapshotError = err?.message || String(err);
+      }
+    }
+
+    if (includeScreenshot) {
+      try {
+        out._screenshot = await handlers.screenshot({ tabId, _sessionId: sid, format: 'jpeg', quality: 80 });
+      } catch (err) {
+        out.screenshotError = err?.message || String(err);
+      }
+    }
+
+    return out;
   },
 
   async evaluate(params = {}) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AGY Chrome Bridge",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Local Native Messaging + CDP bridge allowing Antigravity (AGY) to interact with your signed-in Chrome tabs with visual cursor HUD, per-session Tab Group isolation, iframe/Shadow DOM penetration, and full CDP.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwYINOdcC7hTHoJXYiRiNtzeTEaHjPOGfmwB8L6lJ20QtO/8Ho90b0U0aAwN7pMWcc4TnEyFp3JH0JzkwbRsrd3ETGF7uFgyqrLHO7axecHRq6b07u6tN5gQ6xHrFi5IpwHY7oNQltEzZZuQNWVPwPjoAelEpQj/w7+PvBGriMxDdtNr+xQsMHag8lGy4R9FRF8lPl6KNMTAC9JsSJSo4gwmHQkB/yY5FeLdY4yVXoQn0szr4eTQ5q4om2/lKIwwHzfzS+8q4dF46rTgsbZADXfXMYJj+kyrvKVG71iyd68tQRs/bi5ofcB8cFGi0KirrlhdInhQrDS0Pkrb2pdjCJwIDAQAB",
   "permissions": [

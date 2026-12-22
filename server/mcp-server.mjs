@@ -22,7 +22,7 @@ const PROCESS_SESSION_ID = process.env.AGY_CHROME_SESSION_ID || crypto.randomByt
 
 const SERVER_INFO = {
   name: 'agy-chrome',
-  version: '1.2.0',
+  version: '1.3.0',
 };
 
 const SUPPORTED_PROTOCOLS = new Set(['2025-03-26', '2024-11-05']);
@@ -115,7 +115,7 @@ function callBridge(method, params = {}, timeoutMs = 60000) {
   });
 }
 
-// --- MCP Tool Definitions (22 tools) ---
+// --- MCP Tool Definitions (23 tools) ---
 
 const TOOLS = [
   {
@@ -175,7 +175,7 @@ const TOOLS = [
   },
   {
     name: 'chrome_snapshot',
-    description: 'Capture a structured interactive DOM snapshot (@e1, @e2, ...) penetrating Open Shadow DOM and same-origin iframes, including sliders, cursor:pointer custom buttons, hidden <input type="file">, cross-origin iframe rects, and visible page text.',
+    description: 'Capture a structured interactive DOM snapshot (@e1, @e2, ...) penetrating Open Shadow DOM and same-origin iframes, including <select> options, sliders, cursor:pointer custom buttons, hidden <input type="file">, cross-origin iframe rects, and visible page text.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -183,20 +183,23 @@ const TOOLS = [
         maxElements: { type: 'number', description: 'Max interactive elements to return (default 300).' },
         maxTextChars: { type: 'number', description: 'Max visible body text characters (default 4000).' },
         includeCursorPointer: { type: 'boolean', description: 'Include custom clickable div/span/li elements with cursor:pointer (default true).' },
+        viewportOnly: { type: 'boolean', description: 'Only return elements currently inside the viewport (default false).' },
       },
     },
   },
   {
     name: 'chrome_click',
-    description: 'Click an element (including inside Shadow DOM and same-origin iframes) via real CDP mouse events, by @ref, CSS selector, or (x, y) coordinates.',
+    description: 'Click an element (including inside Shadow DOM and same-origin iframes) via real CDP mouse events, by @ref, CSS selector, or (x, y) coordinates (with optional Retina imageWidth/imageHeight scaling).',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number' },
         ref: { type: 'string', description: 'Element ref from chrome_snapshot (e.g. "@e12").' },
         selector: { type: 'string', description: 'CSS selector fallback if ref is omitted.' },
-        x: { type: 'number', description: 'Viewport X coordinate fallback.' },
-        y: { type: 'number', description: 'Viewport Y coordinate fallback.' },
+        x: { type: 'number', description: 'Viewport X coordinate (or screenshot pixel X when imageWidth/imageHeight are provided).' },
+        y: { type: 'number', description: 'Viewport Y coordinate (or screenshot pixel Y when imageWidth/imageHeight are provided).' },
+        imageWidth: { type: 'number', description: 'Optional screenshot pixel width to auto-scale (x, y) into CSS viewport coordinates.' },
+        imageHeight: { type: 'number', description: 'Optional screenshot pixel height to auto-scale (x, y) into CSS viewport coordinates.' },
         button: { type: 'string', enum: ['left', 'right', 'middle'], description: 'Mouse button (default left).' },
         clickCount: { type: 'number', description: '1 for click, 2 for double-click.' },
       },
@@ -213,6 +216,8 @@ const TOOLS = [
         selector: { type: 'string', description: 'CSS selector fallback.' },
         x: { type: 'number' },
         y: { type: 'number' },
+        imageWidth: { type: 'number', description: 'Optional screenshot pixel width for coordinate scaling.' },
+        imageHeight: { type: 'number', description: 'Optional screenshot pixel height for coordinate scaling.' },
       },
     },
   },
@@ -231,6 +236,8 @@ const TOOLS = [
         toSelector: { type: 'string' },
         toX: { type: 'number' },
         toY: { type: 'number' },
+        imageWidth: { type: 'number', description: 'Optional screenshot pixel width for coordinate scaling.' },
+        imageHeight: { type: 'number', description: 'Optional screenshot pixel height for coordinate scaling.' },
         steps: { type: 'number', description: 'Number of intermediate move steps (default 10).' },
       },
     },
@@ -279,13 +286,15 @@ const TOOLS = [
   },
   {
     name: 'chrome_press_key',
-    description: 'Dispatch a keyboard key press (Enter, Escape, Tab, Backspace, ArrowLeft/Right/Up/Down, etc.) via CDP.',
+    description: 'Dispatch a keyboard key press (Enter, Escape, Tab, Backspace, Delete, PageUp, PageDown, Home, End, Space, Arrows, or single character) via CDP.',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number' },
-        key: { type: 'string', description: 'Key name (e.g. "Enter", "Escape", "ArrowLeft").' },
-        modifiers: { type: 'number', description: 'CDP modifier bitmask (1=Alt, 2=Ctrl, 4=Meta, 8=Shift).' },
+        key: { type: 'string', description: 'Key name (e.g. "Enter", "Escape", "PageDown", "ArrowLeft", "a").' },
+        modifiers: {
+          description: 'Modifier keys: array like ["Control", "Shift"] or CDP bitmask number (1=Alt, 2=Ctrl, 4=Meta, 8=Shift).',
+        },
       },
       required: ['key'],
     },
@@ -310,14 +319,62 @@ const TOOLS = [
   },
   {
     name: 'chrome_scroll',
-    description: 'Scroll the target tab viewport up, down, top, or bottom.',
+    description: 'Scroll the page or an inner scrollable container (modals, sidebars, virtual lists) via CDP mouseWheel at a target @ref, selector, (x, y), or viewport center. Also supports direction "top" and "bottom".',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number' },
         direction: { type: 'string', enum: ['down', 'up', 'top', 'bottom'], description: 'Scroll direction (default down).' },
         amount: { type: 'number', description: 'Pixels to scroll for up/down (default 600).' },
+        deltaX: { type: 'number', description: 'Explicit horizontal wheel delta in CSS pixels.' },
+        deltaY: { type: 'number', description: 'Explicit vertical wheel delta in CSS pixels (positive scrolls down).' },
+        ref: { type: 'string', description: 'Optional @ref of a scrollable container to scroll over.' },
+        selector: { type: 'string', description: 'Optional CSS selector of a scrollable container.' },
+        x: { type: 'number', description: 'Optional viewport X coordinate to dispatch mouseWheel.' },
+        y: { type: 'number', description: 'Optional viewport Y coordinate to dispatch mouseWheel.' },
+        imageWidth: { type: 'number', description: 'Optional screenshot pixel width for coordinate scaling.' },
+        imageHeight: { type: 'number', description: 'Optional screenshot pixel height for coordinate scaling.' },
       },
+    },
+  },
+  {
+    name: 'chrome_run_actions',
+    description: 'Execute a sequence of browser actions locally in one call without model round trips between steps (e.g. fill multiple form fields + select + click submit + wait). Supports per-step expect checks and optional final snapshot or screenshot.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tabId: { type: 'number', description: 'Target tabId. Omit to use this session\'s active tab.' },
+        actions: {
+          type: 'array',
+          description: 'Ordered steps to execute sequentially.',
+          items: {
+            type: 'object',
+            properties: {
+              action: {
+                type: 'string',
+                enum: ['click', 'fill', 'hover', 'drag', 'select', 'press_key', 'scroll', 'wait', 'navigate', 'handle_dialog'],
+              },
+              params: { type: 'object', description: 'Parameters matching the corresponding chrome_<action> tool.' },
+              waitMs: { type: 'number', description: 'Optional fixed delay in ms after this step.' },
+              expect: {
+                type: 'object',
+                description: 'Optional condition to wait for after this step: { selector?, text?, urlContains?, timeoutMs? }.',
+                properties: {
+                  selector: { type: 'string' },
+                  text: { type: 'string' },
+                  urlContains: { type: 'string' },
+                  timeoutMs: { type: 'number' },
+                },
+              },
+            },
+            required: ['action'],
+          },
+        },
+        stopOnError: { type: 'boolean', description: 'Stop immediately on the first failed step (default true).' },
+        includeSnapshot: { type: 'boolean', description: 'Include a fresh chrome_snapshot after the sequence completes (default false).' },
+        includeScreenshot: { type: 'boolean', description: 'Include a final screenshot image after the sequence completes (default false).' },
+      },
+      required: ['actions'],
     },
   },
   {
@@ -417,6 +474,7 @@ const TOOL_TO_BRIDGE_METHOD = {
   chrome_press_key: 'press_key',
   chrome_upload_file: 'upload_file',
   chrome_scroll: 'scroll',
+  chrome_run_actions: 'run_actions',
   chrome_wait: 'wait',
   chrome_screenshot: 'screenshot',
   chrome_evaluate: 'evaluate',
@@ -483,17 +541,23 @@ async function handleRequest(req) {
 
         if (toolName === 'chrome_screenshot' && result?.base64) {
           const content = [];
+          const meta = {
+            tabId: result.tabId,
+            format: result.format,
+            ...(result.viewport ? { viewport: result.viewport } : {}),
+            ...(result.imageDimensions ? { imageDimensions: result.imageDimensions } : {}),
+          };
           if (args.savePath) {
             fs.mkdirSync(path.dirname(args.savePath), { recursive: true });
             fs.writeFileSync(args.savePath, Buffer.from(result.base64, 'base64'));
             content.push({
               type: 'text',
-              text: JSON.stringify({ tabId: result.tabId, savedTo: args.savePath, format: result.format }),
+              text: JSON.stringify({ ...meta, savedTo: args.savePath }),
             });
           } else {
             content.push({
               type: 'text',
-              text: JSON.stringify({ tabId: result.tabId, format: result.format, bytes: Math.floor((result.base64.length * 3) / 4) }),
+              text: JSON.stringify({ ...meta, bytes: Math.floor((result.base64.length * 3) / 4) }),
             });
           }
           content.push({
@@ -501,6 +565,34 @@ async function handleRequest(req) {
             data: result.base64,
             mimeType: result.mimeType || 'image/png',
           });
+          sendJsonRpc({ jsonrpc: '2.0', id, result: { content } });
+          return;
+        }
+
+        if (toolName === 'chrome_run_actions' && result?._screenshot?.base64) {
+          const { _screenshot, ...rest } = result;
+          const content = [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                {
+                  ...rest,
+                  screenshot: {
+                    format: _screenshot.format,
+                    ...(_screenshot.viewport ? { viewport: _screenshot.viewport } : {}),
+                    ...(_screenshot.imageDimensions ? { imageDimensions: _screenshot.imageDimensions } : {}),
+                  },
+                },
+                null,
+                2
+              ),
+            },
+            {
+              type: 'image',
+              data: _screenshot.base64,
+              mimeType: _screenshot.mimeType || 'image/jpeg',
+            },
+          ];
           sendJsonRpc({ jsonrpc: '2.0', id, result: { content } });
           return;
         }
